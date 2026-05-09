@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0a14">
+<title>どきどき どうぶつえん / Doki-Doki Zoo</title>
+<meta name="description" content="ハチドリ 1260回、シロナガスクジラ 8回。どうぶつのハートのリズムにあわせて タップしよう。5〜9さい / Tap along with real animal heartbeats — from a hummingbird's 1260 BPM buzz to a blue whale's 8 BPM boom. Ages 5-9. Pinda Lab.">
+<meta property="og:title" content="どきどき どうぶつえん / Doki-Doki Zoo">
+<meta property="og:description" content="どうぶつのハートビートに あわせて タップ。ハチドリは1ぷんに1260回、クジラは8回。5〜9さい。">
+<meta property="og:type" content="website">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+    font-family: 'Hiragino Maru Gothic ProN','Yu Gothic','M PLUS Rounded 1c','Helvetica Neue',Arial,sans-serif;
+    background: radial-gradient(ellipse at top, #1a1230 0%, #07050d 70%);
+    color: #f8e8f0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+}
+button { font-family: inherit; cursor: pointer; }
+
+/* ── Top bar ── */
+.topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; z-index: 50;
+    pointer-events: none;
+}
+.topbar > * { pointer-events: auto; }
+.lang-switch {
+    display: flex; gap: 2px;
+    background: rgba(20,12,30,0.7); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px; padding: 3px;
+}
+.lang-btn {
+    background: transparent; border: none; color: #b9a4c8;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    padding: 6px 12px; border-radius: 999px;
+}
+.lang-btn.active { background: linear-gradient(135deg,#ec4899,#f43f5e); color:#fff; }
+.brand {
+    font-size: 11px; color: #6b5b7a; font-weight: 700; letter-spacing: 1px;
+}
+.back-btn {
+    background: rgba(20,12,30,0.7); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.08); color: #f8e8f0;
+    border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700;
+    display: none;
+}
+.back-btn.show { display: block; }
+
+/* ── Screen container ── */
+.screen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column; align-items: center;
+    padding: 60px 16px 16px;
+    overflow-y: auto;
+}
+.screen.active { display: flex; }
+
+/* ── Title screen ── */
+#screen-home { justify-content: flex-start; }
+.title {
+    text-align: center; margin: 18px 0 8px;
+}
+.title h1 {
+    font-size: 28px; font-weight: 900; letter-spacing: 0.5px;
+    background: linear-gradient(135deg,#ec4899 0%,#f97316 50%,#fbbf24 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    line-height: 1.2;
+}
+.title h2 {
+    font-size: 13px; font-weight: 600; color: #b9a4c8;
+    margin-top: 6px; letter-spacing: 1px;
+}
+.title .heart-emoji { font-size: 26px; margin-right: 4px; display: inline-block; }
+.subtitle {
+    text-align: center; color: #8b7c9a; font-size: 13px;
+    margin: 10px 0 22px; line-height: 1.6;
+}
+.zoo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px;
+    width: 100%; max-width: 480px; margin: 0 auto;
+    padding-bottom: 80px;
+}
+.zoo-card {
+    background: linear-gradient(160deg, rgba(40,20,60,0.6), rgba(20,10,30,0.6));
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    aspect-ratio: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px;
+    transition: transform .15s, border-color .15s;
+    position: relative; overflow: hidden;
+}
+.zoo-card:active { transform: scale(0.96); }
+.zoo-card.unlocked { border-color: rgba(236,72,153,0.4); }
+.zoo-card.unlocked::after {
+    content: '★'; position: absolute; top: 6px; right: 8px;
+    color: #fbbf24; font-size: 12px;
+}
+.zoo-card .emoji { font-size: 38px; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5)); }
+.zoo-card .name { font-size: 11px; color: #d4c4e0; font-weight: 700; }
+.zoo-card .bpm { font-size: 10px; color: #ec4899; font-weight: 700; letter-spacing: 0.5px; }
+
+.reveal-button {
+    margin: 12px auto 0;
+    padding: 12px 22px;
+    background: linear-gradient(135deg,#ec4899,#f43f5e);
+    color: #fff; border: none; border-radius: 999px;
+    font-size: 14px; font-weight: 800;
+    box-shadow: 0 6px 20px rgba(236,72,153,0.35);
+    display: none;
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+.reveal-button.show { display: inline-flex; align-items: center; gap: 6px; }
+@keyframes pulse-glow {
+    0%,100% { box-shadow: 0 6px 20px rgba(236,72,153,0.35); }
+    50% { box-shadow: 0 6px 30px rgba(236,72,153,0.7); }
+}
+
+/* ── Animal play screen ── */
+#screen-play { justify-content: flex-start; }
+.heart-stage {
+    position: relative;
+    width: min(86vw, 320px); height: min(86vw, 320px);
+    margin: 8px auto 4px;
+    display: flex; align-items: center; justify-content: center;
+}
+.glow {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(236,72,153,0.55) 0%, rgba(236,72,153,0.0) 70%);
+    transform: scale(0.6);
+    transition: transform 0.05s ease-out, opacity 0.4s;
+    opacity: 0.7;
+}
+.glow.beat { transform: scale(1.2); opacity: 1; transition: transform 0.06s ease-out; }
+.silhouette {
+    position: relative;
+    font-size: clamp(80px, 28vw, 130px);
+    z-index: 2;
+    transition: transform 0.06s ease-out;
+    filter: drop-shadow(0 6px 20px rgba(0,0,0,0.5));
+}
+.silhouette.beat { transform: scale(1.06); }
+.animal-name {
+    text-align: center; margin-top: 4px;
+}
+.animal-name .jp { font-size: 22px; font-weight: 900; color: #f8e8f0; }
+.animal-name .en { font-size: 13px; color: #8b7c9a; margin-top: 2px; letter-spacing: 0.5px; }
+
+.bpm-display {
+    text-align: center; margin: 14px 0 8px;
+    background: rgba(20,12,30,0.5);
+    border: 1px solid rgba(236,72,153,0.25);
+    border-radius: 16px;
+    padding: 10px 22px;
+    display: inline-block;
+}
+.bpm-num {
+    font-size: 32px; font-weight: 900;
+    background: linear-gradient(135deg,#ec4899,#fbbf24);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1;
+}
+.bpm-label { font-size: 10px; color: #8b7c9a; letter-spacing: 1.5px; margin-top: 4px; font-weight: 700; }
+
+.tap-instruction {
+    text-align: center; color: #d4c4e0; font-size: 14px;
+    margin: 6px 0 10px;
+}
+.tap-instruction .small { font-size: 11px; color: #8b7c9a; }
+
+.beats-progress {
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: center;
+    width: min(86vw, 320px); margin: 0 auto;
+}
+.beat-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.15s;
+}
+.beat-dot.hit { background: linear-gradient(135deg,#ec4899,#fbbf24); border-color: transparent; transform: scale(1.15); }
+.beat-dot.good { background: linear-gradient(135deg,#34d399,#fbbf24); border-color: transparent; transform: scale(1.25); box-shadow: 0 0 12px rgba(251,191,36,0.6); }
+
+.tap-area {
+    margin: 14px auto 0;
+    width: min(86vw, 320px);
+    padding: 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(236,72,153,0.18), rgba(244,63,94,0.10));
+    border: 2px dashed rgba(236,72,153,0.4);
+    text-align: center;
+    color: #f8e8f0; font-size: 16px; font-weight: 700;
+    transition: transform 0.05s;
+}
+.tap-area:active { transform: scale(0.98); background: linear-gradient(135deg, rgba(236,72,153,0.35), rgba(244,63,94,0.2)); }
+
+.tap-ripple {
+    position: absolute; pointer-events: none;
+    border-radius: 50%;
+    border: 2px solid rgba(236,72,153,0.6);
+    width: 20px; height: 20px;
+    transform: translate(-50%,-50%) scale(1);
+    animation: ripple 0.6s ease-out forwards;
+}
+@keyframes ripple {
+    to { transform: translate(-50%,-50%) scale(8); opacity: 0; }
+}
+
+/* ── Result modal ── */
+.modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(7,5,13,0.85); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+}
+.modal-bg.show { display: flex; animation: fade .25s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+.modal {
+    background: linear-gradient(160deg, #2a1840, #160a26);
+    border: 1px solid rgba(236,72,153,0.3);
+    border-radius: 24px;
+    padding: 28px 22px;
+    max-width: 360px; width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(236,72,153,0.25);
+}
+.modal .star { font-size: 40px; margin-bottom: 4px; animation: twinkle 1.5s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+.modal h3 { font-size: 22px; font-weight: 900; color: #f8e8f0; margin-bottom: 14px; line-height: 1.4; }
+.modal h3 .hl { color: #fbbf24; }
+.modal p { font-size: 13px; color: #d4c4e0; line-height: 1.7; margin-bottom: 6px; }
+.modal .small { font-size: 11px; color: #8b7c9a; margin-top: 10px; line-height: 1.6; }
+.modal-btn {
+    margin-top: 18px; padding: 12px 26px;
+    background: linear-gradient(135deg,#ec4899,#f43f5e);
+    color: #fff; border: none; border-radius: 999px;
+    font-size: 14px; font-weight: 800;
+}
+
+.fact-stat {
+    display: flex; justify-content: space-around; margin: 12px 0 4px;
+    background: rgba(0,0,0,0.25); border-radius: 14px; padding: 10px 6px;
+}
+.fact-stat > div { flex: 1; }
+.fact-stat .label { font-size: 9px; color: #8b7c9a; letter-spacing: 1px; font-weight: 700; }
+.fact-stat .val { font-size: 18px; font-weight: 900; color: #fbbf24; margin-top: 4px; line-height: 1.1; }
+.fact-stat .unit { font-size: 9px; color: #b9a4c8; }
+
+/* ── Compare screen ── */
+#screen-compare { justify-content: flex-start; padding-top: 56px; }
+#screen-compare h2 {
+    text-align: center; font-size: 18px; font-weight: 900;
+    color: #f8e8f0; margin: 6px 0 4px;
+}
+#screen-compare .sub {
+    text-align: center; font-size: 11px; color: #8b7c9a;
+    margin-bottom: 14px; letter-spacing: 0.5px;
+}
+.compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%; max-width: 480px; margin: 0 auto;
+    padding-bottom: 80px;
+}
+.compare-cell {
+    background: linear-gradient(160deg, rgba(40,20,60,0.5), rgba(20,10,30,0.5));
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    aspect-ratio: 1;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+}
+.compare-cell .glow-mini {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(236,72,153,0.5) 0%, transparent 60%);
+    transform: scale(0.5);
+    transition: transform .04s, opacity .3s;
+    opacity: 0.6;
+}
+.compare-cell .glow-mini.beat { transform: scale(1); opacity: 1; transition: transform .04s; }
+.compare-cell .emoji-mini { font-size: 44px; z-index: 2; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.5)); transition: transform 0.04s; }
+.compare-cell .emoji-mini.beat { transform: scale(1.05); }
+.compare-cell .label-mini {
+    position: absolute; bottom: 6px; left: 0; right: 0;
+    text-align: center; font-size: 10px; color: #d4c4e0; font-weight: 700;
+    background: linear-gradient(transparent, rgba(0,0,0,0.6) 60%);
+    padding: 14px 4px 4px;
+    z-index: 3;
+}
+.compare-cell .bpm-mini { color: #ec4899; font-weight: 800; font-size: 9px; letter-spacing: 0.5px; }
+
+.audio-toggle {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,12,30,0.85); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #f8e8f0;
+    border-radius: 999px; padding: 10px 18px;
+    font-size: 13px; font-weight: 700;
+    z-index: 60;
+    display: flex; align-items: center; gap: 6px;
+}
+
+/* ── Reveal screen ── */
+#screen-reveal { justify-content: center; padding: 30px 16px; }
+.reveal-card {
+    text-align: center; max-width: 420px; margin: 0 auto;
+    padding: 24px 18px;
+}
+.reveal-card .big-num {
+    font-size: 56px; font-weight: 900; line-height: 1;
+    background: linear-gradient(135deg,#ec4899,#f97316,#fbbf24);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin: 8px 0;
+}
+.reveal-card h2 {
+    font-size: 22px; font-weight: 900; color: #f8e8f0;
+    line-height: 1.5; margin-bottom: 12px;
+}
+.reveal-card h3 {
+    font-size: 14px; color: #fbbf24; font-weight: 700;
+    margin: 16px 0 6px; letter-spacing: 1px;
+}
+.reveal-card p {
+    font-size: 13px; color: #d4c4e0; line-height: 1.8;
+    margin-bottom: 8px;
+}
+
+/* utility */
+.lang-en .jp-only { display: none; }
+.lang-jp .en-only { display: none; }
+
+/* responsive */
+@media (max-width: 380px) {
+    .zoo-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .zoo-card .emoji { font-size: 32px; }
+}
+</style>
+</head>
+<body class="lang-jp">
+
+<div class="topbar">
+    <button class="back-btn" id="back-btn">← <span class="jp-only">もどる</span><span class="en-only">Back</span></button>
+    <div style="flex:1"></div>
+    <div class="lang-switch">
+        <button class="lang-btn active" data-lang="jp">JP</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+</div>
+
+<!-- Home -->
+<div class="screen active" id="screen-home">
+    <div class="title">
+        <h1><span class="heart-emoji">🫀</span><span class="jp-only">どきどき どうぶつえん</span><span class="en-only">Doki-Doki Zoo</span></h1>
+        <h2><span class="jp-only">Heartbeat Zoo · 5〜9さい</span><span class="en-only">Heartbeat Zoo · Ages 5–9</span></h2>
+    </div>
+    <p class="subtitle">
+        <span class="jp-only">どうぶつをえらんで、ハートのリズムに あわせてタップ。<br>ぜんぶ あつめると ひみつが わかるよ。</span>
+        <span class="en-only">Pick an animal. Tap along with its heartbeat.<br>Collect them all to unlock the secret.</span>
+    </p>
+    <div class="zoo-grid" id="zoo-grid"></div>
+    <button class="reveal-button" id="reveal-btn">
+        🌟 <span class="jp-only">大はっけん をみる</span><span class="en-only">See the Discovery</span>
+    </button>
+</div>
+
+<!-- Play -->
+<div class="screen" id="screen-play">
+    <div class="heart-stage">
+        <div class="glow" id="glow"></div>
+        <div class="silhouette" id="silhouette">🐭</div>
+    </div>
+    <div class="animal-name">
+        <div class="jp" id="animal-jp">ハツカネズミ</div>
+        <div class="en" id="animal-en">House mouse</div>
+    </div>
+    <div class="bpm-display">
+        <div class="bpm-num" id="bpm-num">600</div>
+        <div class="bpm-label"><span class="jp-only">1ぷんに <span id="bpm-jp-num">600</span> かい</span><span class="en-only">beats per minute</span></div>
+    </div>
+    <div class="tap-instruction">
+        <span class="jp-only">ハートに あわせて タップ</span>
+        <span class="en-only">Tap with the heartbeat</span>
+        <div class="small"><span class="jp-only">どうぶつによって とても はやい・とても おそい！</span><span class="en-only">Some are super fast — some super slow!</span></div>
+    </div>
+    <div class="beats-progress" id="beats-progress"></div>
+    <div class="tap-area" id="tap-area">
+        <span class="jp-only">ここを タップ ▼</span>
+        <span class="en-only">Tap here ▼</span>
+    </div>
+</div>
+
+<!-- Compare -->
+<div class="screen" id="screen-compare">
+    <h2><span class="jp-only">ぜんぶ いっしょに</span><span class="en-only">All together</span></h2>
+    <div class="sub"><span class="jp-only">10ぴきの ハートが いま、おなじ じかんに うってる</span><span class="en-only">10 hearts beating right now, in real time</span></div>
+    <div class="compare-grid" id="compare-grid"></div>
+</div>
+
+<!-- Reveal -->
+<div class="screen" id="screen-reveal">
+    <div class="reveal-card">
+        <div style="font-size:48px;">🫀</div>
+        <h2><span class="jp-only">大はっけん！</span><span class="en-only">Big discovery!</span></h2>
+        <div class="big-num">10<span style="font-size:24px;"><span class="jp-only">おく</span><span class="en-only"> billion</span></span></div>
+        <p style="font-size:14px; color:#fbbf24; font-weight:700;">
+            <span class="jp-only">いっしょうの ハートビート</span>
+            <span class="en-only">heartbeats in a lifetime</span>
+        </p>
+        <h3>━━━━━━━━━</h3>
+        <p>
+            <span class="jp-only">ちいさい どうぶつも、おおきい どうぶつも、<br>いっしょうで うつ ハートの かずは <strong style="color:#fbbf24;">だいたい おなじ</strong>。</span>
+            <span class="en-only">Tiny animals and huge animals — they all get <strong style="color:#fbbf24;">about the same number</strong> of heartbeats in a lifetime.</span>
+        </p>
+        <p>
+            <span class="jp-only">ハチドリは とても はやく うつから 4ねんで おわる。<br>クジラは ゆっくり うつから 80ねん いきる。</span>
+            <span class="en-only">A hummingbird beats so fast it lives only 4 years. A whale beats so slowly it lives 80.</span>
+        </p>
+        <p>
+            <span class="jp-only">きみの ハートも、いっしょうで <strong style="color:#fbbf24;">25おく〜30おく回</strong> うつよ。</span>
+            <span class="en-only">Your heart will beat about <strong style="color:#fbbf24;">2.5–3 billion times</strong> in your life.</span>
+        </p>
+        <button class="modal-btn" id="reveal-to-compare">
+            <span class="jp-only">10ぴきを いっしょに みる →</span>
+            <span class="en-only">See all 10 together →</span>
+        </button>
+        <p class="small" style="margin-top:14px; font-size:10px; color:#6b5b7a;">
+            <span class="jp-only">※ Heart rate-life expectancy law (Levine 1997 ほか)。アスリートや小人症のヒトは例外あり。</span>
+            <span class="en-only">Heart rate–lifespan inverse law (Levine 1997). Humans break the curve thanks to medicine.</span>
+        </p>
+    </div>
+</div>
+
+<!-- Result modal -->
+<div class="modal-bg" id="modal-bg">
+    <div class="modal">
+        <div class="star">⭐️</div>
+        <h3 id="modal-title"></h3>
+        <p id="modal-desc"></p>
+        <div class="fact-stat">
+            <div>
+                <div class="label">BPM</div>
+                <div class="val" id="modal-bpm">—</div>
+            </div>
+            <div>
+                <div class="label"><span class="jp-only">いきる</span><span class="en-only">LIFESPAN</span></div>
+                <div class="val" id="modal-life">—</div>
+                <div class="unit"><span class="jp-only">ねん</span><span class="en-only">years</span></div>
+            </div>
+            <div>
+                <div class="label"><span class="jp-only">ぜんぶで</span><span class="en-only">TOTAL</span></div>
+                <div class="val" id="modal-total">—</div>
+                <div class="unit"><span class="jp-only">かい</span><span class="en-only">beats</span></div>
+            </div>
+        </div>
+        <p class="small" id="modal-trivia"></p>
+        <button class="modal-btn" id="modal-close">
+            <span class="jp-only">つぎの どうぶつ</span>
+            <span class="en-only">Next animal</span>
+        </button>
+    </div>
+</div>
+
+<button class="audio-toggle" id="audio-toggle" style="display:none;">
+    🔊 <span class="jp-only">おと ON</span><span class="en-only">Sound ON</span>
+</button>
+
+<script>
+'use strict';
+
+/* ─────────  ANIMALS  ───────── */
+// BPM is realistic awake/active rate. Lifespan in years.
+const ANIMALS = [
+    { id:'humming', emoji:'🐦', jp:'ハチドリ', en:'Hummingbird',
+      bpm: 1260, life: 4,
+      jpTrivia:'とんでいるとき 1ぷんに 1260かい！はやすぎて ブーン って きこえるよ。',
+      enTrivia:'In flight, so fast it sounds like a buzz, not a beat.' },
+    { id:'mouse', emoji:'🐭', jp:'ハツカネズミ', en:'House mouse',
+      bpm: 600, life: 2,
+      jpTrivia:'ちいさい どうぶつほど ハートは はやく うつ。',
+      enTrivia:'The smaller the mammal, the faster the heart.' },
+    { id:'hamster', emoji:'🐹', jp:'ハムスター', en:'Hamster',
+      bpm: 450, life: 3,
+      jpTrivia:'ねている あいだは 100まで さがるよ。',
+      enTrivia:'Drops to ~100 BPM while sleeping.' },
+    { id:'cat', emoji:'🐱', jp:'ネコ', en:'Cat',
+      bpm: 150, life: 15,
+      jpTrivia:'ゴロゴロのときは ハートも ゆっくりに なるよ。',
+      enTrivia:'When purring, the heart slows down too.' },
+    { id:'dog', emoji:'🐶', jp:'イヌ', en:'Dog',
+      bpm: 100, life: 13,
+      jpTrivia:'ちいさい イヌの ほうが おおきい イヌより はやい。',
+      enTrivia:'Small dogs beat faster than big dogs.' },
+    { id:'human', emoji:'🧒', jp:'ヒト（きみ）', en:'You',
+      bpm: 80, life: 80,
+      jpTrivia:'はしると 180まで あがる。ねむると 50まで さがる。',
+      enTrivia:'Goes up to 180 when you run, down to 50 when you sleep.' },
+    { id:'lion', emoji:'🦁', jp:'ライオン', en:'Lion',
+      bpm: 50, life: 14,
+      jpTrivia:'ねむっている じかんが 1日に 20じかん。',
+      enTrivia:'Sleeps 20 hours a day — heart stays slow.' },
+    { id:'horse', emoji:'🐴', jp:'ウマ', en:'Horse',
+      bpm: 40, life: 28,
+      jpTrivia:'はしると 240までジャンプ！ハートのおおきさは ヒトの10ばい。',
+      enTrivia:'Sprinting horses hit 240 BPM. Their hearts are 10× ours.' },
+    { id:'elephant', emoji:'🐘', jp:'ゾウ', en:'Elephant',
+      bpm: 30, life: 70,
+      jpTrivia:'ハートは 22キロ。きみの ランドセル よりおもい！',
+      enTrivia:"22kg heart — heavier than your school backpack." },
+    { id:'whale', emoji:'🐳', jp:'シロナガスクジラ', en:'Blue whale',
+      bpm: 8, life: 80,
+      jpTrivia:'うみに もぐると 1ぷんに 4かいまで さがる。ハートは クルマの おおきさ。',
+      enTrivia:'Drops to 4 BPM while diving. Heart is the size of a small car.' }
+];
+
+/* ─────────  STATE  ───────── */
+let lang = 'jp';
+let audioCtx = null;
+let audioOn = false;
+let masterGain = null;
+let currentAnimal = null;
+let currentBpm = 80;
+let beatTimer = null;
+let beatCount = 0;
+let goodTaps = 0;
+let nextBeatTime = 0;
+let lastBeatActualTime = 0;
+let unlocked = new Set();
+let compareTimers = [];
+
+const TAPS_NEEDED = 16;
+
+/* ─────────  AUDIO  ───────── */
+function initAudio() {
+    if (audioCtx) return;
+    try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.55;
+        masterGain.connect(audioCtx.destination);
+    } catch(e) {
+        console.warn('No audio', e);
+    }
+}
+
+// One cardiac cycle: lub (S1, ~60Hz) + dub (S2, ~80Hz, slightly higher)
+function playLubDub(when, bpm) {
+    if (!audioCtx) return;
+    const cycleSec = 60 / bpm;
+    // Below ~600 BPM we have time for separate lub-dub. Above, just one thump.
+    const separated = bpm <= 500;
+    const lubFreq = 55, dubFreq = 75;
+
+    function thump(t, freq, dur) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.frequency.setValueAtTime(freq * 1.6, t);
+        osc.frequency.exponentialRampToValueAtTime(freq, t + dur * 0.6);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.9, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(masterGain);
+        osc.start(t); osc.stop(t + dur + 0.02);
+    }
+
+    if (separated) {
+        const dur = Math.min(0.09, cycleSec * 0.18);
+        thump(when, lubFreq, dur);
+        thump(when + Math.min(0.16, cycleSec * 0.32), dubFreq, dur);
+    } else {
+        // Fast: short single click. At >1000 BPM these merge into a buzz.
+        const dur = Math.max(0.012, Math.min(0.04, cycleSec * 0.4));
+        thump(when, (lubFreq + dubFreq)/2, dur);
+    }
+}
+
+/* ─────────  HOME GRID  ───────── */
+function renderHome() {
+    const grid = document.getElementById('zoo-grid');
+    grid.innerHTML = '';
+    ANIMALS.forEach(a => {
+        const card = document.createElement('button');
+        card.className = 'zoo-card' + (unlocked.has(a.id) ? ' unlocked' : '');
+        const name = lang === 'jp' ? a.jp : a.en;
+        card.innerHTML = `
+            <div class="emoji">${a.emoji}</div>
+            <div class="name">${name}</div>
+            <div class="bpm">${a.bpm} BPM</div>`;
+        card.addEventListener('click', () => openAnimal(a));
+        grid.appendChild(card);
+    });
+    document.getElementById('reveal-btn').classList.toggle('show', unlocked.size >= ANIMALS.length);
+}
+
+/* ─────────  PLAY  ───────── */
+function openAnimal(a) {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioOn) {
+        audioOn = true;
+        document.getElementById('audio-toggle').style.display = 'flex';
+        document.getElementById('audio-toggle').innerHTML = '🔊 <span class="jp-only">おと ON</span><span class="en-only">Sound ON</span>';
+    }
+    currentAnimal = a;
+    currentBpm = a.bpm;
+    beatCount = 0;
+    goodTaps = 0;
+
+    document.getElementById('silhouette').textContent = a.emoji;
+    document.getElementById('animal-jp').textContent = a.jp;
+    document.getElementById('animal-en').textContent = a.en;
+    document.getElementById('bpm-num').textContent = a.bpm;
+    document.getElementById('bpm-jp-num').textContent = a.bpm;
+
+    const bp = document.getElementById('beats-progress');
+    bp.innerHTML = '';
+    for (let i = 0; i < TAPS_NEEDED; i++) {
+        const d = document.createElement('div');
+        d.className = 'beat-dot';
+        bp.appendChild(d);
+    }
+
+    showScreen('play');
+    startBeat();
+}
+
+function startBeat() {
+    stopBeat();
+    const cycleMs = 60000 / currentBpm;
+    nextBeatTime = performance.now();
+    lastBeatActualTime = nextBeatTime;
+
+    function loop() {
+        const now = performance.now();
+        while (nextBeatTime <= now + 30) {
+            doBeat(nextBeatTime);
+            nextBeatTime += cycleMs;
+        }
+        beatTimer = requestAnimationFrame(loop);
+    }
+    beatTimer = requestAnimationFrame(loop);
+}
+
+function stopBeat() {
+    if (beatTimer) cancelAnimationFrame(beatTimer);
+    beatTimer = null;
+}
+
+function doBeat(scheduledTime) {
+    lastBeatActualTime = scheduledTime;
+    // Visual pulse
+    const glow = document.getElementById('glow');
+    const sil = document.getElementById('silhouette');
+    glow.classList.remove('beat'); sil.classList.remove('beat');
+    void glow.offsetWidth;
+    glow.classList.add('beat'); sil.classList.add('beat');
+    const pulseDur = Math.min(120, 60000/currentBpm * 0.45);
+    setTimeout(() => { glow.classList.remove('beat'); sil.classList.remove('beat'); }, pulseDur);
+
+    // Audio
+    if (audioOn && audioCtx) {
+        const offsetSec = (scheduledTime - performance.now()) / 1000;
+        playLubDub(audioCtx.currentTime + Math.max(0, offsetSec), currentBpm);
+    }
+}
+
+function onTap(e) {
+    if (beatCount >= TAPS_NEEDED) return;
+    const cycleMs = 60000 / currentBpm;
+    const now = performance.now();
+    const delta = Math.abs(now - lastBeatActualTime);
+    const wraparound = Math.abs(delta - cycleMs);
+    const closeness = Math.min(delta, wraparound);
+    const isGood = closeness < cycleMs * 0.25;
+
+    const bp = document.getElementById('beats-progress');
+    const dot = bp.children[beatCount];
+    if (dot) dot.classList.add(isGood ? 'good' : 'hit');
+    if (isGood) goodTaps++;
+    beatCount++;
+
+    // Ripple effect at tap location
+    if (e && e.clientX) {
+        const ripple = document.createElement('div');
+        ripple.className = 'tap-ripple';
+        ripple.style.left = e.clientX + 'px';
+        ripple.style.top = e.clientY + 'px';
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 700);
+    }
+
+    if (beatCount >= TAPS_NEEDED) {
+        setTimeout(() => completeAnimal(), 600);
+    }
+}
+
+function completeAnimal() {
+    stopBeat();
+    unlocked.add(currentAnimal.id);
+    saveProgress();
+
+    const a = currentAnimal;
+    // Lifetime beats (rounded). Convert to short scale.
+    const totalBeats = a.bpm * 60 * 24 * 365 * a.life;
+    const totalText = formatBigNumber(totalBeats);
+    const lifeYears = a.life;
+
+    document.getElementById('modal-title').innerHTML = lang === 'jp'
+        ? `${a.jp} を ゲット！`
+        : `Unlocked ${a.en}!`;
+    document.getElementById('modal-desc').innerHTML = lang === 'jp'
+        ? `${a.emoji} の ハートは とても ${a.bpm >= 200 ? 'はやい' : a.bpm >= 60 ? 'ふつう' : 'ゆっくり'}！`
+        : `${a.emoji}'s heart beats ${a.bpm >= 200 ? 'super fast' : a.bpm >= 60 ? 'medium' : 'super slow'}!`;
+    document.getElementById('modal-bpm').textContent = a.bpm;
+    document.getElementById('modal-life').textContent = lifeYears;
+    document.getElementById('modal-total').textContent = totalText;
+    document.getElementById('modal-trivia').textContent = lang === 'jp' ? a.jpTrivia : a.enTrivia;
+    document.getElementById('modal-bg').classList.add('show');
+}
+
+function formatBigNumber(n) {
+    if (lang === 'jp') {
+        // 億 (oku) = 100,000,000
+        const oku = n / 1e8;
+        if (oku >= 100) return Math.round(oku) + 'おく';
+        if (oku >= 10) return oku.toFixed(0) + 'おく';
+        if (oku >= 1) return oku.toFixed(1) + 'おく';
+        // 万 (man) = 10,000
+        const man = n / 1e4;
+        if (man >= 100) return Math.round(man) + 'まん';
+        return Math.round(n).toLocaleString();
+    } else {
+        if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+        if (n >= 1e6) return (n/1e6).toFixed(0) + 'M';
+        return Math.round(n).toLocaleString();
+    }
+}
+
+/* ─────────  COMPARE  ───────── */
+function openCompare() {
+    showScreen('compare');
+    const grid = document.getElementById('compare-grid');
+    grid.innerHTML = '';
+    ANIMALS.forEach(a => {
+        const cell = document.createElement('div');
+        cell.className = 'compare-cell';
+        cell.innerHTML = `
+            <div class="glow-mini"></div>
+            <div class="emoji-mini">${a.emoji}</div>
+            <div class="label-mini">${lang==='jp'?a.jp:a.en}<br><span class="bpm-mini">${a.bpm} BPM</span></div>`;
+        grid.appendChild(cell);
+        scheduleCompareBeat(a, cell);
+    });
+}
+
+function scheduleCompareBeat(a, cell) {
+    const cycleMs = 60000 / a.bpm;
+    const glow = cell.querySelector('.glow-mini');
+    const emoji = cell.querySelector('.emoji-mini');
+    function tick() {
+        glow.classList.remove('beat'); emoji.classList.remove('beat');
+        void glow.offsetWidth;
+        glow.classList.add('beat'); emoji.classList.add('beat');
+        const pulse = Math.min(140, cycleMs * 0.4);
+        setTimeout(() => { glow.classList.remove('beat'); emoji.classList.remove('beat'); }, pulse);
+    }
+    tick();
+    const id = setInterval(tick, cycleMs);
+    compareTimers.push(id);
+}
+
+function stopCompare() {
+    compareTimers.forEach(id => clearInterval(id));
+    compareTimers = [];
+}
+
+/* ─────────  SCREEN MGMT  ───────── */
+function showScreen(name) {
+    stopBeat();
+    stopCompare();
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.getElementById('back-btn').classList.toggle('show', name !== 'home');
+    document.getElementById('audio-toggle').style.display = (name === 'play' && audioOn !== null) ? 'flex' : 'none';
+    if (name === 'home') renderHome();
+}
+
+/* ─────────  PERSISTENCE  ───────── */
+function saveProgress() {
+    try { localStorage.setItem('dokidoki-zoo-unlocked', JSON.stringify([...unlocked])); } catch(e) {}
+}
+function loadProgress() {
+    try {
+        const s = localStorage.getItem('dokidoki-zoo-unlocked');
+        if (s) unlocked = new Set(JSON.parse(s));
+    } catch(e) {}
+}
+
+/* ─────────  EVENTS  ───────── */
+document.querySelectorAll('.lang-btn').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.lang-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        lang = b.dataset.lang;
+        document.body.classList.toggle('lang-jp', lang === 'jp');
+        document.body.classList.toggle('lang-en', lang === 'en');
+        document.documentElement.lang = lang === 'jp' ? 'ja' : 'en';
+        renderHome();
+        // Re-render compare grid if currently visible (so animal labels update)
+        if (document.getElementById('screen-compare').classList.contains('active')) {
+            openCompare();
+        }
+    });
+});
+
+document.getElementById('back-btn').addEventListener('click', () => {
+    document.getElementById('modal-bg').classList.remove('show');
+    showScreen('home');
+});
+
+const tapArea = document.getElementById('tap-area');
+['click', 'touchstart'].forEach(ev => {
+    tapArea.addEventListener(ev, (e) => {
+        e.preventDefault();
+        const evt = e.touches ? e.touches[0] : e;
+        onTap(evt);
+    }, { passive: false });
+});
+
+document.getElementById('modal-close').addEventListener('click', () => {
+    document.getElementById('modal-bg').classList.remove('show');
+    showScreen('home');
+});
+
+document.getElementById('reveal-btn').addEventListener('click', () => showScreen('reveal'));
+document.getElementById('reveal-to-compare').addEventListener('click', openCompare);
+
+document.getElementById('audio-toggle').addEventListener('click', () => {
+    audioOn = !audioOn;
+    document.getElementById('audio-toggle').innerHTML = audioOn
+        ? '🔊 <span class="jp-only">おと ON</span><span class="en-only">Sound ON</span>'
+        : '🔇 <span class="jp-only">おと OFF</span><span class="en-only">Sound OFF</span>';
+});
+
+/* ─────────  INIT  ───────── */
+loadProgress();
+renderHome();
+
+// Wake audio on first interaction (mobile policy)
+document.addEventListener('touchstart', () => initAudio(), { once: true, passive: true });
+document.addEventListener('click', () => initAudio(), { once: true });
+</script>
+</body>
+</html>
